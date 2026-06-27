@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>quiet room</title>
+  <meta name="description" content="A gentle, private space. For Andy." />
+
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#5E8C82" />
+  <link rel="icon" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="quiet room" />
+
+  <style>
+    html, body { margin: 0; padding: 0; background: #EAEEEF; }
+    #root { min-height: 100vh; }
+    #boot {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 12px;
+      font-family: Georgia, serif; font-style: italic; color: #5A6B73;
+      font-size: 15px; background: #EAEEEF;
+    }
+    #boot-err {
+      display: none; font-family: -apple-system, sans-serif; font-style: normal;
+      font-size: 13px; color: #888; text-align: center; max-width: 280px; line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div id="root">
+    <div id="boot">
+      quiet room…
+      <span id="boot-err">Taking longer than expected. Try refreshing the page.</span>
+    </div>
+  </div>
+
+  <script>
+    // Nuke any old service workers and caches, then hard reload once clean
+    (function() {
+      if (!('serviceWorker' in navigator)) return;
+      if ('caches' in window) {
+        caches.keys().then(function(names) {
+          names.forEach(function(name) { caches.delete(name); });
+        });
+      }
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        if (regs.length === 0) return;
+        Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+          window.location.reload(true);
+        });
+      });
+    })();
+    setTimeout(function() {
+      var el = document.getElementById('boot-err');
+      if (el) el.style.display = 'block';
+    }, 8000);
+  </script>
+
+  <!-- React 18 — plain JS, no build step needed -->
+  <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+  <script>
+    if (typeof React === 'undefined') {
+      document.write('<script src="https://unpkg.com/react@18/umd/react.production.min.js"><\/script>');
+      document.write('<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"><\/script>');
+    }
+  </script>
+
+  <!-- App — pre-compiled to plain JS, no Babel required -->
+  <script src="app.js"></script>
+
+  <script>
+    window.addEventListener('load', function() {
+      if ('serviceWorker' in navigator) {
+        setTimeout(function() {
+          navigator.serviceWorker.register('sw.js').catch(function() {});
+        }, 3000);
+      }
+    });
+  </script>
+</body>
+</html>
