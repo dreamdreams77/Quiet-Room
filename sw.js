@@ -1,32 +1,64 @@
-const CACHE_NAME = "quiet-room-v4";
-const ASSETS = ["./","./index.html","./app.js","./manifest.json","./icons/icon-192.png","./icons/icon-512.png"];
+/* quiet room service worker.
+   Online: always the newest version. Offline or on a stalled connection: the saved copy. */
+const CACHE_NAME = "quiet-room-v5";
+const FONT_CACHE = "quiet-room-fonts";
+const ASSETS = [
+  "./",
+  "./index.html",
+  "./app.js",
+  "./manifest.json",
+  "./vendor/react.production.min.js",
+  "./vendor/react-dom.production.min.js",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png",
+];
+const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+self.addEventListener("activate", (event) => {
+  // Other apps can share this address, so only remove caches this app made.
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(
+        keys
+          .filter((k) => /^quiet-room-/.test(k) && k !== CACHE_NAME && k !== FONT_CACHE)
+          .map((k) => caches.delete(k))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", (e) => {
-  if (e.request.method !== "GET") return;
-  e.respondWith(
-    caches.match(e.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(e.request).then((res) => {
-        if (res.ok && new URL(e.request.url).origin === self.location.origin) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      }).catch(() => cached);
-    })
-  );
+async function newestFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const saved = await cache.match(request, { ignoreSearch: true });
+  const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
+    if (response.ok) await cache.put(request, response.clone());
+    return response;
+  });
+  if (!saved) return network;
+  const stalled = new Promise((resolve) => setTimeout(() => resolve(saved), 4000));
+  return Promise.race([network.catch(() => saved), stalled]);
+}
+
+async function font(request) {
+  const cache = await caches.open(FONT_CACHE);
+  const saved = await cache.match(request);
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.ok || response.type === "opaque") await cache.put(request, response.clone());
+  return response;
+}
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin === self.location.origin) event.respondWith(newestFirst(event.request));
+  else if (FONT_HOSTS.includes(url.hostname)) event.respondWith(font(event.request));
 });
