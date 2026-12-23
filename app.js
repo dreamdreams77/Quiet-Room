@@ -88,6 +88,16 @@ function Check({ size }) {
     return (React.createElement(Icon, { size: size },
         React.createElement("polyline", { points: "20 6 9 17 4 12" })));
 }
+function Send({ size }) {
+    return (React.createElement(Icon, { size: size },
+        React.createElement("path", { d: "M12 15V3" }),
+        React.createElement("polyline", { points: "7 8 12 3 17 8" }),
+        React.createElement("path", { d: "M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" })));
+}
+function ChevronDown({ size }) {
+    return (React.createElement(Icon, { size: size },
+        React.createElement("polyline", { points: "6 9 12 15 18 9" })));
+}
 function BookOpen({ size }) {
     return (React.createElement(Icon, { size: size },
         React.createElement("path", { d: "M2 4.5A2.5 2.5 0 0 1 4.5 2H9a2 2 0 0 1 2 2v15a1.5 1.5 0 0 0-1.5-1.5H2Z" }),
@@ -139,7 +149,7 @@ function StressTrendChart({ data, color, gridColor, textColor, fontMono, fontBod
             gridYs.map((v) => (React.createElement("line", { key: v, x1: padL, x2: width - padR, y1: yFor(v), y2: yFor(v), stroke: gridColor, strokeWidth: 1 }))),
             gridYs.map((v) => (React.createElement("text", { key: "t" + v, x: 2, y: yFor(v) + 3, fontSize: 9, fontFamily: fontMono, fill: textColor }, v))),
             React.createElement("path", { d: path, fill: "none", stroke: color, strokeWidth: 2.5, strokeLinecap: "round", strokeLinejoin: "round" }),
-            points.map((p, i) => (React.createElement("circle", { key: i, cx: p.x, cy: p.y, r: active === i ? 5 : 3, fill: color, stroke: "#fff", strokeWidth: 1, style: { cursor: "pointer" }, onClick: () => setActive(active === i ? null : i) })))),
+            points.map((p, i) => (React.createElement("circle", { key: i, cx: p.x, cy: p.y, r: active === i ? 5 : 3, fill: color, stroke: COLOR.card, strokeWidth: 1, style: { cursor: "pointer" }, onClick: () => setActive(active === i ? null : i) })))),
         active !== null && points[active] && (React.createElement("div", { style: {
                 position: "absolute",
                 left: 0,
@@ -160,7 +170,7 @@ function StressTrendChart({ data, color, gridColor, textColor, fontMono, fontBod
             "/10"))));
 }
 /* ----------------------------- design tokens ----------------------------- */
-const COLOR = {
+const LIGHT = {
     mist: "#EAEEEF", // background paper (cool grey)
     mistDeep: "#DCE3E4",
     ink: "#283239", // primary text (slate)
@@ -176,9 +186,53 @@ const COLOR = {
     dawn: "#9FC3BC", // emergency accent (calm green-blue)
     dawnSoft: "#C7DEDA",
     duskInk: "#E9EEEF",
+    onAccent: "#fff", // text on a filled button
+    tint: "#C7DEDA", // soft green card
+    gradient: "linear-gradient(160deg, #DCE9E4 0%, #D6E2E7 42%, #DDE2E4 100%)", // soft green → blue → grey
 };
-// soft green → blue → grey gradient used across the app
-const GRADIENT = `linear-gradient(160deg, #DCE9E4 0%, #D6E2E7 42%, #DDE2E4 100%)`;
+// Same room with the lamps low: warm charcoal, cream text, the same green and blue.
+const DARK = {
+    mist: "#1D1E1D",
+    mistDeep: "#323431",
+    ink: "#EDE6DA",
+    inkSoft: "#B0ACA2",
+    moss: "#86B8AB",
+    mossDeep: "#9CCABE",
+    rose: "#93B7C5",
+    roseDeep: "#A6C8D6",
+    card: "#292A28",
+    line: "#42443F",
+    dusk: "#2B3437",
+    duskDeep: "#202729",
+    dawn: "#9FC3BC",
+    dawnSoft: "#C7DEDA",
+    duskInk: "#EDE6DA",
+    onAccent: "#1B2322",
+    tint: "#4C635D",
+    gradient: "linear-gradient(160deg, #1D2320 0%, #1E2124 45%, #211F1D 100%)",
+};
+const COLOR = {};
+/* ---------- light or dark ---------- */
+// "auto" follows the phone. Read directly so the first paint is already right.
+const LOOK_KEY = "qr:quietroom-look";
+const phoneDark = window.matchMedia("(prefers-color-scheme: dark)");
+function getLook() {
+    try {
+        const v = localStorage.getItem(LOOK_KEY);
+        return v === "light" || v === "dark" ? v : "auto";
+    }
+    catch (_a) {
+        return "auto";
+    }
+}
+function applyLook(look) {
+    const dark = look === "dark" || (look === "auto" && phoneDark.matches);
+    Object.assign(COLOR, dark ? DARK : LIGHT);
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    document.documentElement.style.background = document.body.style.background = COLOR.mist;
+    document.querySelector("meta[name=theme-color]").content = dark ? COLOR.mist : "#5E8C82";
+}
+applyLook(getLook());
 const FONT_DISPLAY = "'Fraunces', Georgia, serif";
 const FONT_BODY = "'Inter', -apple-system, system-ui, sans-serif";
 const FONT_MONO = "'IBM Plex Mono', monospace";
@@ -767,7 +821,7 @@ function Chip({ selected, onClick, children, accent = COLOR.moss }) {
             borderRadius: 18,
             border: `1.5px solid ${selected ? accent : COLOR.line}`,
             backgroundColor: selected ? accent : COLOR.card,
-            color: selected ? "#FFFFFF" : COLOR.ink,
+            color: selected ? COLOR.onAccent : COLOR.ink,
             fontFamily: FONT_BODY,
             fontSize: 16,
             fontWeight: 500,
@@ -783,7 +837,7 @@ function PrimaryButton({ onClick, children, disabled, color = COLOR.moss, full =
             borderRadius: 18,
             border: "none",
             backgroundColor: disabled ? COLOR.line : color,
-            color: disabled ? COLOR.inkSoft : "#FFFFFF",
+            color: disabled ? COLOR.inkSoft : COLOR.onAccent,
             fontFamily: FONT_BODY,
             fontWeight: 600,
             fontSize: 16,
@@ -856,7 +910,7 @@ function BigChoice({ onClick, emoji, label, sub, color = COLOR.moss, filled = fa
             alignItems: "center",
             gap: 15,
             background: filled ? color : COLOR.card,
-            color: filled ? "#fff" : COLOR.ink,
+            color: filled ? COLOR.onAccent : COLOR.ink,
             border: filled ? "none" : `1.5px solid ${color}`,
             borderRadius: 20,
             padding: "20px 20px",
@@ -866,7 +920,7 @@ function BigChoice({ onClick, emoji, label, sub, color = COLOR.moss, filled = fa
         React.createElement("span", { style: { fontSize: 27, flexShrink: 0 } }, emoji),
         React.createElement("span", null,
             React.createElement("span", { style: { display: "block", fontFamily: FONT_DISPLAY, fontWeight: 600, fontSize: 18, lineHeight: 1.3 } }, label),
-            sub && (React.createElement("span", { style: { display: "block", fontFamily: FONT_BODY, fontSize: 13, opacity: filled ? 0.9 : 0.7, color: filled ? "#fff" : COLOR.inkSoft, marginTop: 3 } }, sub)))));
+            sub && (React.createElement("span", { style: { display: "block", fontFamily: FONT_BODY, fontSize: 13, opacity: filled ? 0.9 : 0.7, color: filled ? COLOR.onAccent : COLOR.inkSoft, marginTop: 3 } }, sub)))));
 }
 function StartScreen({ onAlone, onCalm, onWords, onSort, onLook, onSpiraling }) {
     return (React.createElement("div", { className: "qr-screen" },
@@ -900,6 +954,33 @@ function EmotionPickScreen({ onPick, onBack }) {
             React.createElement("span", { style: { fontSize: 19, marginRight: 10 } }, e.emoji),
             e.label))))));
 }
+// Remembered while the app is open, so coming back lands where he left off.
+const homeOpen = { feelings: false, steady: false };
+function Fold({ id, label, children }) {
+    const [open, setOpen] = useState(homeOpen[id]);
+    return (React.createElement("div", { style: { marginBottom: 10 } },
+        React.createElement("button", { onClick: () => { homeOpen[id] = !open; setOpen(!open); }, "aria-expanded": open, className: "qr-btn", style: {
+                width: "100%",
+                minHeight: 52,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+                padding: "10px 6px",
+                background: "none",
+                border: "none",
+                borderTop: `1px solid ${COLOR.line}`,
+                color: COLOR.inkSoft,
+                fontFamily: FONT_BODY,
+                fontSize: 14.5,
+                fontWeight: 600,
+                textAlign: "left",
+                cursor: "pointer",
+            } },
+            label,
+            React.createElement("span", { style: { display: "flex", flexShrink: 0, transform: open ? "rotate(180deg)" : "none" } }, React.createElement(ChevronDown, { size: 18 }))),
+        open && React.createElement("div", { style: { padding: "6px 0 10px" } }, children)));
+}
 function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnchors, onMyAffirmations, onAnalogies, onReflections, onShared, onCalm, onQuickWords, onLauraVoice, onTranslator, onBreatheRoom, onStableFacts, onNotice, onSpiraling, entryCount }) {
     return (React.createElement("div", { className: "qr-screen" },
         React.createElement(TopBar, { onBack: onBack, showNav: true, onTimeline: onTimeline, onSettings: onSettings }),
@@ -919,7 +1000,7 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
             React.createElement("button", { onClick: onCalm, className: "qr-btn", style: {
                     flex: 1,
                     background: COLOR.moss,
-                    color: "#fff",
+                    color: COLOR.onAccent,
                     border: "none",
                     borderRadius: 18,
                     padding: "16px 14px",
@@ -932,7 +1013,7 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
             React.createElement("button", { onClick: onQuickWords, className: "qr-btn", style: {
                     flex: 1,
                     background: COLOR.rose,
-                    color: "#fff",
+                    color: COLOR.onAccent,
                     border: "none",
                     borderRadius: 18,
                     padding: "16px 14px",
@@ -968,12 +1049,10 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
                 cursor: "pointer",
                 marginBottom: 22,
             } }, "\uD83C\uDF00 I'm spiralling \u2014 help"),
-        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, margin: "0 0 10px", fontWeight: 600 } }, "Or, if you want to put a name to it:"),
-        React.createElement("div", null, EMOTIONS.map((e) => (React.createElement(Chip, { key: e.key, onClick: () => onPick(e.key), selected: false },
+        React.createElement(Fold, { id: "feelings", label: "Or, if you want to put a name to it" }, EMOTIONS.map((e) => (React.createElement(Chip, { key: e.key, onClick: () => onPick(e.key), selected: false },
             React.createElement("span", { style: { fontSize: 19, marginRight: 10 } }, e.emoji),
             e.label)))),
-        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, margin: "18px 0 9px", textAlign: "center" } }, "Or, if you just need something steadying:"),
-        React.createElement("div", { style: { display: "flex", gap: 9, flexWrap: "wrap" } },
+        React.createElement(Fold, { id: "steady", label: "Or, if you just need something steadying" }, React.createElement("div", { style: { display: "flex", gap: 9, flexWrap: "wrap" } },
             React.createElement(SoftLink, { onClick: onLauraVoice, accent: COLOR.roseDeep, label: "\u2764\uFE0F What Laura would say" }),
             React.createElement(SoftLink, { onClick: onTranslator, accent: COLOR.mossDeep, label: "\uD83E\uDDE0 Brain translator" }),
             React.createElement(SoftLink, { onClick: onAnchors, accent: COLOR.roseDeep, label: "\u2693 Anchors" }),
@@ -982,7 +1061,7 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
             React.createElement(SoftLink, { onClick: onReflections, accent: COLOR.mossDeep, label: "\uD83C\uDF31 Gentle reminders" }),
             React.createElement(SoftLink, { onClick: onAnalogies, accent: COLOR.moss, label: "\uD83C\uDF0A Steadying images" }),
             React.createElement(SoftLink, { onClick: onStableFacts, accent: COLOR.moss, label: "\uD83D\uDCCC Things that are true" }),
-            React.createElement(SoftLink, { onClick: onNotice, accent: COLOR.mossDeep, label: "\u2728 Notice one small thing" })),
+            React.createElement(SoftLink, { onClick: onNotice, accent: COLOR.mossDeep, label: "\u2728 Notice one small thing" }))),
         React.createElement(EmergencyLink, { onClick: onEmergency }),
         entryCount > 0 && (React.createElement("p", { style: { textAlign: "center", fontFamily: FONT_MONO, fontSize: 11, color: COLOR.inkSoft, marginTop: 24 } },
             entryCount,
@@ -1001,7 +1080,7 @@ function MultiSelectScreen({ title, subtitle, options, selected, toggle, onConti
             return (React.createElement("button", { key: i, onClick: () => toggle(i), className: "qr-btn", style: {
                     border: `1.5px solid ${isSel ? COLOR.moss : COLOR.line}`,
                     backgroundColor: isSel ? COLOR.moss : COLOR.card,
-                    color: isSel ? "#fff" : COLOR.ink,
+                    color: isSel ? COLOR.onAccent : COLOR.ink,
                     borderRadius: 999,
                     padding: "12px 18px",
                     fontFamily: FONT_BODY,
@@ -1117,7 +1196,7 @@ function PhrasePickScreen({ recipient, selected, toggle, onContinue, onBack }) {
             return (React.createElement("button", { key: i, onClick: () => toggle(i), className: "qr-btn", style: {
                     border: `1.5px solid ${isSel ? COLOR.rose : COLOR.line}`,
                     backgroundColor: isSel ? COLOR.rose : COLOR.card,
-                    color: isSel ? "#fff" : COLOR.ink,
+                    color: isSel ? COLOR.onAccent : COLOR.ink,
                     borderRadius: 999,
                     padding: "12px 18px",
                     fontFamily: FONT_BODY,
@@ -1169,9 +1248,10 @@ function MessageScreen({ message, setMessage, trustedName, onBack, onDone }) {
                     borderRadius: 999,
                     padding: 8,
                     cursor: "pointer",
-                    color: listening ? "#fff" : COLOR.inkSoft,
+                    color: listening ? COLOR.onAccent : COLOR.inkSoft,
                 } }, listening ? React.createElement(MicOff, { size: 16 }) : React.createElement(Mic, { size: 16 })))),
         React.createElement("div", { style: { display: "flex", gap: 10, marginTop: 14 } },
+            canShare && React.createElement(PrimaryButton, { onClick: () => shareOrCopy(message, () => setCopied(true)), color: COLOR.mossDeep, icon: React.createElement(Send, { size: 16 }) }, "Send"),
             React.createElement(PrimaryButton, { onClick: copy, color: COLOR.mossDeep, icon: copied ? React.createElement(Check, { size: 16 }) : React.createElement(Copy, { size: 16 }) }, copied ? "Copied" : "Copy")),
         React.createElement("div", { style: { marginTop: 18 } },
             React.createElement(PrimaryButton, { onClick: onDone, color: COLOR.rose, icon: React.createElement(ArrowRight, { size: 16 }) }, "Save this check-in"))));
@@ -1202,7 +1282,7 @@ function PillRow({ options, value, onChange }) {
     return (React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 18, flexWrap: "wrap" } }, options.map((o) => (React.createElement("button", { key: o, onClick: () => onChange(o), className: "qr-btn", style: {
             border: `1.5px solid ${value === o ? COLOR.moss : COLOR.line}`,
             backgroundColor: value === o ? COLOR.moss : COLOR.card,
-            color: value === o ? "#fff" : COLOR.ink,
+            color: value === o ? COLOR.onAccent : COLOR.ink,
             borderRadius: 14,
             padding: "9px 14px",
             fontFamily: FONT_BODY,
@@ -1295,7 +1375,7 @@ function TimelineScreen({ entries, onBack, onClear }) {
         insights.length > 0 && (React.createElement("div", { style: { marginBottom: 18 } },
             React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12, fontWeight: 600, color: COLOR.inkSoft, margin: "0 0 8px", textTransform: "uppercase", letterSpacing: 0.5 } }, "Patterns"),
             insights.map((ins, i) => (React.createElement("div", { key: i, style: {
-                    backgroundColor: COLOR.dawnSoft + "55",
+                    backgroundColor: COLOR.tint + "55",
                     border: `1px solid ${COLOR.dawn}`,
                     borderRadius: 14,
                     padding: "11px 14px",
@@ -1325,7 +1405,7 @@ function Row({ label, value }) {
         React.createElement("span", { style: { color: COLOR.inkSoft } }, label),
         React.createElement("span", { style: { fontWeight: 600 } }, value)));
 }
-function SettingsScreen({ trustedName, setTrustedName, secondName, setSecondName, onBack, onClearAll }) {
+function SettingsScreen({ look, setLook, trustedName, setTrustedName, secondName, setSecondName, onBack, onClearAll }) {
     const inputStyle = {
         width: "100%",
         borderRadius: 14,
@@ -1340,6 +1420,20 @@ function SettingsScreen({ trustedName, setTrustedName, secondName, setSecondName
     return (React.createElement("div", { className: "qr-screen" },
         React.createElement(TopBar, { onBack: onBack }),
         React.createElement("h2", { style: { fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: 22, color: COLOR.ink, margin: "8px 0 16px" } }, "Settings"),
+        React.createElement(Label, null, "Light or dark"),
+        React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 20 } }, [["auto", "Match phone"], ["light", "Light"], ["dark", "Dark"]].map(([k, label]) => (React.createElement("button", { key: k, onClick: () => setLook(k), "aria-pressed": look === k, className: "qr-btn", style: {
+                flex: k === "auto" ? 1.5 : 1,
+                minHeight: 46,
+                padding: "10px 4px",
+                borderRadius: 14,
+                border: `1.5px solid ${look === k ? COLOR.moss : COLOR.line}`,
+                background: look === k ? COLOR.moss : COLOR.card,
+                color: look === k ? COLOR.onAccent : COLOR.ink,
+                fontFamily: FONT_BODY,
+                fontSize: 14,
+                fontWeight: 500,
+                cursor: "pointer",
+            } }, label)))),
         React.createElement(Label, null, "Your main trusted person"),
         React.createElement("input", { value: trustedName, onChange: (e) => setTrustedName(e.target.value), placeholder: "Their name", style: inputStyle }),
         React.createElement(Label, null, "Someone else you trust (optional)"),
@@ -1371,7 +1465,7 @@ function AnchorsScreen({ onBack }) {
             React.createElement("span", { style: { fontStyle: "italic" } }, a))))),
         React.createElement("div", { style: {
                 marginTop: 18,
-                backgroundColor: COLOR.dawnSoft + "66",
+                backgroundColor: COLOR.tint + "66",
                 border: `1px solid ${COLOR.dawn}`,
                 borderRadius: 16,
                 padding: "16px 18px",
@@ -1402,7 +1496,7 @@ function MyAffirmationsScreen({ onBack }) {
             React.createElement("span", { style: { fontStyle: "italic" } }, a))))),
         React.createElement("div", { style: {
                 marginTop: 18,
-                backgroundColor: COLOR.dawnSoft + "66",
+                backgroundColor: COLOR.tint + "66",
                 border: `1px solid ${COLOR.dawn}`,
                 borderRadius: 16,
                 padding: "16px 18px",
@@ -1667,12 +1761,22 @@ const QUICK_MESSAGES = [
     "Nothing has changed.",
     "I'm okay, just quiet today.",
 ];
+// Phones open their share menu with the words already filled in. Computers copy.
+const canShare = !!navigator.share && window.matchMedia("(pointer: coarse)").matches;
+function shareOrCopy(text, onCopied) {
+    const copy = () => navigator.clipboard && navigator.clipboard.writeText(text).then(onCopied, () => { });
+    if (!canShare)
+        return copy();
+    navigator.share({ text }).catch((e) => {
+        if (e.name !== "AbortError") // closing the menu is fine, nothing to do
+            copy();
+    });
+}
 function QuickWordsScreen({ trustedName, onBack }) {
     const [copied, setCopied] = useState(null);
     const name = (trustedName === null || trustedName === void 0 ? void 0 : trustedName.trim()) ? trustedName.trim() : "them";
     function copy(text) {
-        var _a;
-        (_a = navigator.clipboard) === null || _a === void 0 ? void 0 : _a.writeText(text).then(() => {
+        shareOrCopy(text, () => {
             setCopied(text);
             setTimeout(() => setCopied(null), 1600);
         });
@@ -1681,7 +1785,7 @@ function QuickWordsScreen({ trustedName, onBack }) {
         React.createElement(TopBar, { onBack: onBack }),
         React.createElement("h2", { style: { fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: 22, color: COLOR.ink, margin: "8px 0 4px" } }, "If you can't find the words"),
         React.createElement("p", { style: { fontFamily: FONT_BODY, color: COLOR.inkSoft, fontSize: 14, marginBottom: 18, lineHeight: 1.5 } },
-            "Tap one to copy it, then send it to ",
+            canShare ? "Tap one, then pick your chat with " : "Tap one to copy it, then send it to ",
             name,
             ". Sending something small still counts."),
         React.createElement("div", null, QUICK_MESSAGES.map((m) => {
@@ -1694,7 +1798,7 @@ function QuickWordsScreen({ trustedName, onBack }) {
                     justifyContent: "space-between",
                     gap: 12,
                     backgroundColor: isCopied ? COLOR.rose : COLOR.card,
-                    color: isCopied ? "#fff" : COLOR.ink,
+                    color: isCopied ? COLOR.onAccent : COLOR.ink,
                     border: `1.5px solid ${isCopied ? COLOR.rose : COLOR.line}`,
                     borderRadius: 16,
                     padding: "15px 17px",
@@ -1707,9 +1811,9 @@ function QuickWordsScreen({ trustedName, onBack }) {
                     "\u201C",
                     m,
                     "\u201D"),
-                React.createElement("span", { style: { flexShrink: 0, opacity: 0.85 } }, isCopied ? React.createElement(Check, { size: 17 }) : React.createElement(Copy, { size: 16 }))));
+                React.createElement("span", { style: { flexShrink: 0, opacity: 0.85 } }, isCopied ? React.createElement(Check, { size: 17 }) : React.createElement(canShare ? Send : Copy, { size: 16 }))));
         })),
-        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, marginTop: 6, textAlign: "center" } }, copied ? "Copied — paste it wherever you talk." : "Tap any line to copy it.")));
+        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, marginTop: 6, textAlign: "center" } }, copied ? "Copied — paste it wherever you talk." : canShare ? "Tap any line to send it." : "Tap any line to copy it.")));
 }
 /* ---------- Brain Translator ---------- */
 function nextIndex(current, length) {
@@ -1888,7 +1992,7 @@ function SetItDownScreen({ onBack }) {
                 React.createElement("span", { style: { textDecoration: isDown ? "line-through" : "none" } }, label),
                 React.createElement("span", { style: { fontSize: 18 } }, isDown ? "📦" : "○")));
         })),
-        down.length > 0 && (React.createElement("div", { style: { marginTop: 16, backgroundColor: COLOR.dawnSoft + "55", border: `1px solid ${COLOR.dawn}`, borderRadius: 16, padding: "16px 18px" } },
+        down.length > 0 && (React.createElement("div", { style: { marginTop: 16, backgroundColor: COLOR.tint + "55", border: `1px solid ${COLOR.dawn}`, borderRadius: 16, padding: "16px 18px" } },
             React.createElement("p", { style: { fontFamily: FONT_DISPLAY, fontSize: 16, color: COLOR.ink, margin: 0, lineHeight: 1.55 } }, allDown
                 ? "All of it is in a box now. These will still be here later — you don't have to carry any of them right now."
                 : "These will still be here later. You don't have to carry them all right now.")))));
@@ -2093,16 +2197,17 @@ function EmergencyScreen({ onExit, trustedName }) {
             React.createElement("p", { style: { fontFamily: FONT_DISPLAY, fontStyle: "italic", fontSize: 15, lineHeight: 1.55, margin: 0, color: COLOR.dawnSoft } }, "If you're worried about hurting someone by saying you're overwhelmed, remember: being honest is an act of trust.")),
         React.createElement("div", { style: { backgroundColor: "#ffffff12", borderRadius: 18, padding: "16px 18px", marginBottom: 22 } },
             React.createElement("p", { style: { fontFamily: FONT_BODY, fontWeight: 600, fontSize: 14, marginBottom: 10 } }, "If this feels like more than you can carry alone:"),
+            React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 13, opacity: 0.8, margin: "0 0 10px" } }, "Tap one to call or text."),
             React.createElement("div", { style: { display: "flex", flexDirection: "column", gap: 8 } },
-                React.createElement(ResourceRow, { icon: React.createElement(Phone, { size: 15 }), text: "000 \u2014 Police, fire, ambulance (any life-threatening emergency)" }),
-                React.createElement(ResourceRow, { icon: React.createElement(Phone, { size: 15 }), text: "13 11 14 \u2014 Lifeline Australia, 24/7 crisis support" }),
-                React.createElement(ResourceRow, { icon: React.createElement(MessageCircle, { size: 15 }), text: "0477 13 11 14 \u2014 Lifeline text line (24/7)" })),
+                React.createElement(ResourceRow, { icon: React.createElement(Phone, { size: 18 }), href: "tel:000", text: "000 \u2014 Police, fire, ambulance (any life-threatening emergency)" }),
+                React.createElement(ResourceRow, { icon: React.createElement(Phone, { size: 18 }), href: "tel:131114", text: "13 11 14 \u2014 Lifeline Australia, 24/7 crisis support" }),
+                React.createElement(ResourceRow, { icon: React.createElement(MessageCircle, { size: 18 }), href: "sms:0477131114", text: "0477 13 11 14 \u2014 Lifeline text line (24/7)" })),
             React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, opacity: 0.75, marginTop: 10 } }, "If you're in immediate danger, please contact emergency services right now.")),
         React.createElement(PrimaryButton, { onClick: onExit, color: COLOR.dawn }, "I'm steadier now \u2014 take me back")));
 }
-function ResourceRow({ icon, text }) {
-    return (React.createElement("div", { style: { display: "flex", alignItems: "center", gap: 8, fontFamily: FONT_BODY, fontSize: 13.5 } },
-        React.createElement("span", { style: { opacity: 0.85 } }, icon),
+function ResourceRow({ icon, text, href }) {
+    return (React.createElement("a", { href: href, className: "qr-btn", style: { display: "flex", alignItems: "center", gap: 14, minHeight: 56, padding: "10px 16px", borderRadius: 14, border: `1.5px solid ${COLOR.dawn}88`, color: "inherit", textDecoration: "none", fontFamily: FONT_BODY, fontSize: 14.5, lineHeight: 1.4 } },
+        React.createElement("span", { style: { display: "flex", flexShrink: 0, color: COLOR.dawn } }, icon),
         React.createElement("span", null, text)));
 }
 /* ---------- Things that are true right now ---------- */
@@ -2167,7 +2272,7 @@ function StableFactsScreen({ facts, setFacts, onBack }) {
                     backgroundColor: COLOR.mist,
                 } }),
             React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 6 } },
-                React.createElement("button", { onClick: commitEdit, className: "qr-btn", style: { flex: 1, background: COLOR.moss, color: "#fff", border: "none", borderRadius: 10, padding: "8px", fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, cursor: "pointer" } }, "Save"),
+                React.createElement("button", { onClick: commitEdit, className: "qr-btn", style: { flex: 1, background: COLOR.moss, color: COLOR.onAccent, border: "none", borderRadius: 10, padding: "8px", fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, cursor: "pointer" } }, "Save"),
                 React.createElement("button", { onClick: cancelEdit, className: "qr-btn", style: { flex: 1, background: "none", border: `1px solid ${COLOR.line}`, borderRadius: 10, padding: "8px", fontFamily: FONT_BODY, fontSize: 13, color: COLOR.inkSoft, cursor: "pointer" } }, "Cancel")))) : (React.createElement(React.Fragment, null,
             React.createElement("p", { style: { fontFamily: FONT_DISPLAY, fontSize: 16, color: COLOR.ink, margin: 0, lineHeight: 1.5, flex: 1 } }, fact),
             React.createElement("div", { style: { display: "flex", gap: 6, flexShrink: 0 } },
@@ -2185,7 +2290,7 @@ function StableFactsScreen({ facts, setFacts, onBack }) {
                     backgroundColor: "transparent",
                 } }),
             React.createElement("div", { style: { display: "flex", gap: 8, marginTop: 6 } },
-                React.createElement("button", { onClick: commitEdit, className: "qr-btn", style: { flex: 1, background: COLOR.moss, color: "#fff", border: "none", borderRadius: 10, padding: "9px", fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, cursor: "pointer" } }, "Add"),
+                React.createElement("button", { onClick: commitEdit, className: "qr-btn", style: { flex: 1, background: COLOR.moss, color: COLOR.onAccent, border: "none", borderRadius: 10, padding: "9px", fontFamily: FONT_BODY, fontSize: 13, fontWeight: 600, cursor: "pointer" } }, "Add"),
                 React.createElement("button", { onClick: cancelEdit, className: "qr-btn", style: { flex: 1, background: "none", border: `1px solid ${COLOR.line}`, borderRadius: 10, padding: "9px", fontFamily: FONT_BODY, fontSize: 13, color: COLOR.inkSoft, cursor: "pointer" } }, "Cancel")))) : (React.createElement("button", { onClick: startNew, className: "qr-btn", style: {
                 width: "100%",
                 marginTop: 10,
@@ -2199,7 +2304,7 @@ function StableFactsScreen({ facts, setFacts, onBack }) {
                 cursor: "pointer",
                 textAlign: "center",
             } }, "+ Add something true")),
-        React.createElement("div", { style: { marginTop: 22, backgroundColor: COLOR.dawnSoft + "55", border: `1px solid ${COLOR.dawn}`, borderRadius: 16, padding: "14px 18px" } },
+        React.createElement("div", { style: { marginTop: 22, backgroundColor: COLOR.tint + "55", border: `1px solid ${COLOR.dawn}`, borderRadius: 16, padding: "14px 18px" } },
             React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 13.5, color: COLOR.ink, margin: 0, lineHeight: 1.55 } }, "These are yours to edit any time. Make them specific \u2014 the more concrete, the more they hold."))));
 }
 /* ---------- Notice one small thing ---------- */
@@ -2335,6 +2440,21 @@ function QuietRoom() {
     const [stableFacts, setStableFacts] = useState(DEFAULT_STABLE_FACTS);
     const [notices, setNotices] = useState([]);
     const [loaded, setLoaded] = useState(false);
+    const [look, setLookState] = useState(getLook);
+    const [, repaint] = useState(0);
+    function setLook(next) {
+        try {
+            localStorage.setItem(LOOK_KEY, next);
+        }
+        catch (_a) { /* ignore */ }
+        applyLook(next);
+        setLookState(next);
+    }
+    useEffect(() => {
+        const follow = () => { applyLook(getLook()); repaint((n) => n + 1); };
+        phoneDark.addEventListener("change", follow);
+        return () => phoneDark.removeEventListener("change", follow);
+    }, []);
     useEffect(() => {
         (async () => {
             const [j, s, sf, no] = await Promise.all([loadJournal(), loadSettings(), loadStableFacts(), loadNotices()]);
@@ -2420,7 +2540,7 @@ function QuietRoom() {
     const showStep = stepIndex > 0;
     return (React.createElement("div", { style: {
             minHeight: "100vh",
-            background: GRADIENT,
+            background: COLOR.gradient,
             backgroundColor: COLOR.mist,
             display: "flex",
             justifyContent: "center",
@@ -2474,7 +2594,7 @@ function QuietRoom() {
             screen === "logprompt" && (React.createElement(JournalLogScreen, { draft: draft, setDraft: setDraft, onSave: handleSaveEntry, onSkip: () => goTo("saved"), onBack: goBack })),
             screen === "saved" && React.createElement(SavedScreen, { onHome: resetFlow, onTimeline: () => goTo("timeline") }),
             screen === "timeline" && React.createElement(TimelineScreen, { entries: entries, onBack: goBack, onClear: handleClearJournal }),
-            screen === "settings" && (React.createElement(SettingsScreen, { trustedName: trustedName, setTrustedName: setTrustedName, secondName: secondName, setSecondName: setSecondName, onBack: goBack, onClearAll: async () => {
+            screen === "settings" && (React.createElement(SettingsScreen, { look: look, setLook: setLook, trustedName: trustedName, setTrustedName: setTrustedName, secondName: secondName, setSecondName: setSecondName, onBack: goBack, onClearAll: async () => {
                     await handleClearJournal();
                     setTrustedName("");
                     setSecondName("");
