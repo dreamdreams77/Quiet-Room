@@ -33,7 +33,7 @@
   <script>
     try {
       var look = localStorage.getItem('qr:quietroom-look');
-      if (look === 'dark' || (look !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.className = 'dark';
+      if (look === 'dark' || (look === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.className = 'dark';
     } catch (e) {}
   </script>
 </head>

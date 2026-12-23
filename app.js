@@ -94,10 +94,6 @@ function Send({ size }) {
         React.createElement("polyline", { points: "7 8 12 3 17 8" }),
         React.createElement("path", { d: "M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" })));
 }
-function ChevronDown({ size }) {
-    return (React.createElement(Icon, { size: size },
-        React.createElement("polyline", { points: "6 9 12 15 18 9" })));
-}
 function BookOpen({ size }) {
     return (React.createElement(Icon, { size: size },
         React.createElement("path", { d: "M2 4.5A2.5 2.5 0 0 1 4.5 2H9a2 2 0 0 1 2 2v15a1.5 1.5 0 0 0-1.5-1.5H2Z" }),
@@ -213,16 +209,16 @@ const DARK = {
 };
 const COLOR = {};
 /* ---------- light or dark ---------- */
-// "auto" follows the phone. Read directly so the first paint is already right.
+// Light unless he picks otherwise; "auto" follows the phone. Read directly so the first paint is already right.
 const LOOK_KEY = "qr:quietroom-look";
 const phoneDark = window.matchMedia("(prefers-color-scheme: dark)");
 function getLook() {
     try {
         const v = localStorage.getItem(LOOK_KEY);
-        return v === "light" || v === "dark" ? v : "auto";
+        return v === "dark" || v === "auto" ? v : "light";
     }
     catch (_a) {
-        return "auto";
+        return "light";
     }
 }
 function applyLook(look) {
@@ -954,33 +950,6 @@ function EmotionPickScreen({ onPick, onBack }) {
             React.createElement("span", { style: { fontSize: 19, marginRight: 10 } }, e.emoji),
             e.label))))));
 }
-// Remembered while the app is open, so coming back lands where he left off.
-const homeOpen = { feelings: false, steady: false };
-function Fold({ id, label, children }) {
-    const [open, setOpen] = useState(homeOpen[id]);
-    return (React.createElement("div", { style: { marginBottom: 10 } },
-        React.createElement("button", { onClick: () => { homeOpen[id] = !open; setOpen(!open); }, "aria-expanded": open, className: "qr-btn", style: {
-                width: "100%",
-                minHeight: 52,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: 12,
-                padding: "10px 6px",
-                background: "none",
-                border: "none",
-                borderTop: `1px solid ${COLOR.line}`,
-                color: COLOR.inkSoft,
-                fontFamily: FONT_BODY,
-                fontSize: 14.5,
-                fontWeight: 600,
-                textAlign: "left",
-                cursor: "pointer",
-            } },
-            label,
-            React.createElement("span", { style: { display: "flex", flexShrink: 0, transform: open ? "rotate(180deg)" : "none" } }, React.createElement(ChevronDown, { size: 18 }))),
-        open && React.createElement("div", { style: { padding: "6px 0 10px" } }, children)));
-}
 function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnchors, onMyAffirmations, onAnalogies, onReflections, onShared, onCalm, onQuickWords, onLauraVoice, onTranslator, onBreatheRoom, onStableFacts, onNotice, onSpiraling, entryCount }) {
     return (React.createElement("div", { className: "qr-screen" },
         React.createElement(TopBar, { onBack: onBack, showNav: true, onTimeline: onTimeline, onSettings: onSettings }),
@@ -1049,10 +1018,12 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
                 cursor: "pointer",
                 marginBottom: 22,
             } }, "\uD83C\uDF00 I'm spiralling \u2014 help"),
-        React.createElement(Fold, { id: "feelings", label: "Or, if you want to put a name to it" }, EMOTIONS.map((e) => (React.createElement(Chip, { key: e.key, onClick: () => onPick(e.key), selected: false },
+        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, margin: "0 0 10px", fontWeight: 600 } }, "Or, if you want to put a name to it:"),
+        React.createElement("div", null, EMOTIONS.map((e) => (React.createElement(Chip, { key: e.key, onClick: () => onPick(e.key), selected: false },
             React.createElement("span", { style: { fontSize: 19, marginRight: 10 } }, e.emoji),
             e.label)))),
-        React.createElement(Fold, { id: "steady", label: "Or, if you just need something steadying" }, React.createElement("div", { style: { display: "flex", gap: 9, flexWrap: "wrap" } },
+        React.createElement("p", { style: { fontFamily: FONT_BODY, fontSize: 12.5, color: COLOR.inkSoft, margin: "18px 0 9px", textAlign: "center" } }, "Or, if you just need something steadying:"),
+        React.createElement("div", { style: { display: "flex", gap: 9, flexWrap: "wrap" } },
             React.createElement(SoftLink, { onClick: onLauraVoice, accent: COLOR.roseDeep, label: "\u2764\uFE0F What Laura would say" }),
             React.createElement(SoftLink, { onClick: onTranslator, accent: COLOR.mossDeep, label: "\uD83E\uDDE0 Brain translator" }),
             React.createElement(SoftLink, { onClick: onAnchors, accent: COLOR.roseDeep, label: "\u2693 Anchors" }),
@@ -1061,7 +1032,7 @@ function HomeScreen({ onPick, onBack, onTimeline, onSettings, onEmergency, onAnc
             React.createElement(SoftLink, { onClick: onReflections, accent: COLOR.mossDeep, label: "\uD83C\uDF31 Gentle reminders" }),
             React.createElement(SoftLink, { onClick: onAnalogies, accent: COLOR.moss, label: "\uD83C\uDF0A Steadying images" }),
             React.createElement(SoftLink, { onClick: onStableFacts, accent: COLOR.moss, label: "\uD83D\uDCCC Things that are true" }),
-            React.createElement(SoftLink, { onClick: onNotice, accent: COLOR.mossDeep, label: "\u2728 Notice one small thing" }))),
+            React.createElement(SoftLink, { onClick: onNotice, accent: COLOR.mossDeep, label: "\u2728 Notice one small thing" })),
         React.createElement(EmergencyLink, { onClick: onEmergency }),
         entryCount > 0 && (React.createElement("p", { style: { textAlign: "center", fontFamily: FONT_MONO, fontSize: 11, color: COLOR.inkSoft, marginTop: 24 } },
             entryCount,
@@ -1421,7 +1392,7 @@ function SettingsScreen({ look, setLook, trustedName, setTrustedName, secondName
         React.createElement(TopBar, { onBack: onBack }),
         React.createElement("h2", { style: { fontFamily: FONT_DISPLAY, fontWeight: 500, fontSize: 22, color: COLOR.ink, margin: "8px 0 16px" } }, "Settings"),
         React.createElement(Label, null, "Light or dark"),
-        React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 20 } }, [["auto", "Match phone"], ["light", "Light"], ["dark", "Dark"]].map(([k, label]) => (React.createElement("button", { key: k, onClick: () => setLook(k), "aria-pressed": look === k, className: "qr-btn", style: {
+        React.createElement("div", { style: { display: "flex", gap: 8, marginBottom: 20 } }, [["light", "Light"], ["dark", "Dark"], ["auto", "Match phone"]].map(([k, label]) => (React.createElement("button", { key: k, onClick: () => setLook(k), "aria-pressed": look === k, className: "qr-btn", style: {
                 flex: k === "auto" ? 1.5 : 1,
                 minHeight: 46,
                 padding: "10px 4px",
