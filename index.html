@@ -27,6 +27,7 @@
       display: none; font-family: -apple-system, sans-serif; font-style: normal;
       font-size: 13px; color: #888; text-align: center; max-width: 280px; line-height: 1.5;
     }
+    #boot-retry { margin-top: 14px; min-height: 44px; padding: 0 22px; border: 0; border-radius: 14px; background: #46716C; color: #fff; font: 600 15px -apple-system, sans-serif; }
     /* Matches the dark colours in app.js, so opening it at night never flashes white. */
     .dark, .dark body, .dark #boot { background: #1D1E1D; color: #B0ACA2; }
   </style>
@@ -41,23 +42,31 @@
   <div id="root">
     <div id="boot">
       quiet room…
-      <span id="boot-err">Taking longer than expected. Try refreshing the page.</span>
+      <span id="boot-err">This didn't open properly. Anything you've saved is safe.<br><button id="boot-retry">Try again</button></span>
     </div>
   </div>
 
   <script>
-    setTimeout(function() {
+    // If something goes wrong, say so and offer a clean start. Saved entries are never touched.
+    function bootStuck() {
       var el = document.getElementById('boot-err');
-      if (el) el.style.display = 'block';
-    }, 8000);
+      if (!el) return;
+      el.style.display = 'block';
+      document.getElementById('boot-retry').onclick = function() {
+        var again = function() { location.reload(); };
+        if (!navigator.onLine || !window.caches || !navigator.serviceWorker) return again();
+        caches.keys().then(function(keys) {
+          return Promise.all(keys.filter(function(k) { return /^quiet-room-/.test(k); }).map(function(k) { return caches.delete(k); }));
+        }).then(function() { return navigator.serviceWorker.getRegistration(); })
+          .then(function(r) { return r && r.unregister(); }).then(again, again);
+      };
+    }
+    window.addEventListener('error', bootStuck, true);
+    setTimeout(bootStuck, 8000);
   </script>
 
-  <!-- React 18 — plain JS, no build step needed -->
-  <script src="vendor/react.production.min.js"></script>
-  <script src="vendor/react-dom.production.min.js"></script>
-
-  <!-- App — pre-compiled to plain JS, no Babel required -->
-  <script src="app.js"></script>
+  <!-- App and React together, plain JS, no build step needed -->
+  <script src="app.js?v=6"></script>
 
   <script>
     window.addEventListener('load', function() {
