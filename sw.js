@@ -1,5 +1,6 @@
 /* quiet room service worker.
-   Online: always the newest version. Offline or on a stalled connection: the saved copy. */
+   Online: always the newest version. Offline or on a stalled connection: the saved copy.
+   Saving that copy is a bonus. A phone with no room left must still be able to open the page. */
 const CACHE_NAME = "quiet-room-v6";
 const FONT_CACHE = "quiet-room-fonts";
 const ASSETS = [
@@ -19,6 +20,9 @@ self.addEventListener("install", (event) => {
         await cache.addAll(ASSETS.map((url) => new Request(url, { cache: "reload" })));
         await Promise.all(EXTRAS.map((url) => cache.add(url).catch(() => {})));
       })
+      // A file that did not arrive (TypeError): keep the helper that works and try again next time.
+      // No room to save: take over anyway, without a copy.
+      .catch((error) => { if (error instanceof TypeError) throw error; })
       .then(() => self.skipWaiting())
   );
 });
@@ -36,24 +40,39 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function savedCopy(name, request, options) {
+  try {
+    return await (await caches.open(name)).match(request, options);
+  } catch (_) {
+    return undefined;
+  }
+}
+
+async function keepCopy(name, request, response) {
+  try {
+    await (await caches.open(name)).put(request, response);
+  } catch (_) {
+    /* no room, or storage is switched off: carry on without a copy */
+  }
+}
+
 async function newestFirst(request) {
-  const cache = await caches.open(CACHE_NAME);
-  const saved = await cache.match(request, { ignoreSearch: true });
+  const saved = await savedCopy(CACHE_NAME, request, { ignoreSearch: true });
   const network = fetch(request, { cache: "no-cache" }).then(async (response) => {
-    if (response.ok) await cache.put(request, response.clone());
+    if (response.ok) await Promise.race([keepCopy(CACHE_NAME, request, response.clone()), wait(4000)]);
     return response.ok || !saved ? response : saved;
   });
   if (!saved) return network;
-  const stalled = new Promise((resolve) => setTimeout(() => resolve(saved), 2000));
-  return Promise.race([network.catch(() => saved), stalled]);
+  return Promise.race([network.catch(() => saved), wait(2000).then(() => saved)]);
 }
 
 async function font(request) {
-  const cache = await caches.open(FONT_CACHE);
-  const saved = await cache.match(request);
+  const saved = await savedCopy(FONT_CACHE, request);
   if (saved) return saved;
   const response = await fetch(request);
-  if (response.ok || response.type === "opaque") await cache.put(request, response.clone());
+  if (response.ok || response.type === "opaque") await keepCopy(FONT_CACHE, request, response.clone());
   return response;
 }
 
